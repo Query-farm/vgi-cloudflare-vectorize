@@ -1,0 +1,20 @@
+{
+  "template": "vgi-starter-typescript",
+  "lang": "typescript",
+  "template_version": "1.4.1",
+  "template_commit": "0000000000000000000000000000000000000000",
+  "post_init": [
+    "bun install",
+    "bun x biome format --write ."
+  ],
+  "template_only_files": [
+    ".github/workflows/template-init.yml"
+  ],
+  "optional_files": [
+    ".github/workflows/nightly.yml",
+    ".github/dependabot.yml"
+  ],
+  "name": "cloudflare_services",
+  "repo": "your-org/vgi-cloudflare-services",
+  "initialized": "2026-12-04"
+}

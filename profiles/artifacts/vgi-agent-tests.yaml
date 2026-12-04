@@ -1,0 +1,14 @@
+# Optional L3 tasks need authorized resources or a configured fixture; make check uses offline SQL tests.
+tasks:
+  - name: artifacts_repositories
+    reference_sql: "SELECT name, last_push_at FROM cloudflare_services.artifacts.repositories('default') ORDER BY name"
+  - name: artifacts_history
+    reference_sql: "SELECT author_email, count(*) AS commits FROM cloudflare_services.artifacts.history('default', 'agent-session', ref := 'main') GROUP BY author_email ORDER BY commits DESC"
+  - name: artifacts_commit
+    reference_sql: "SELECT message, parents FROM cloudflare_services.artifacts.commit('default', 'agent-session', '0123456789abcdef0123456789abcdef01234567')"
+  - name: artifacts_tree
+    reference_sql: "SELECT name, type, hash FROM cloudflare_services.artifacts.tree('default', 'agent-session', '0123456789abcdef0123456789abcdef01234567') ORDER BY name"
+  - name: artifacts_file
+    reference_sql: "SELECT path, octet_length(content) AS bytes FROM cloudflare_services.artifacts.file('default', 'agent-session', 'README.md', ref := 'main')"
+  - name: artifacts_blob
+    reference_sql: "SELECT hash, octet_length(content) AS bytes FROM cloudflare_services.artifacts.blob('default', 'agent-session', '0123456789abcdef0123456789abcdef01234567')"

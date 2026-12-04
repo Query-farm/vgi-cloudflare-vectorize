@@ -1,0 +1,10 @@
+# Optional L3 tasks need authorized resources or a configured fixture; make check uses offline SQL tests.
+tasks:
+  - name: queues_pull
+    reference_sql: "SELECT id, body, lease_id FROM cloudflare_services.queues.pull('queue-id', batch_size := 10)"
+  - name: queues_publish
+    reference_sql: "SELECT submitted FROM cloudflare_services.queues.publish('queue-id', '[{\"body\":{\"event_id\":\"e1\"},\"content_type\":\"json\"}]')"
+  - name: queues_acknowledge
+    reference_sql: "SELECT acknowledged, warnings FROM cloudflare_services.queues.acknowledge('queue-id', ['lease-receipt'])"
+  - name: queues_extend
+    reference_sql: "SELECT extended, warnings FROM cloudflare_services.queues.extend('queue-id', ['lease-receipt'], visibility_timeout_ms := 60000)"

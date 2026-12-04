@@ -1,0 +1,144 @@
+# Optional L3 tasks need authorized resources or a configured fixture; make check uses offline SQL tests.
+tasks:
+  - name: browser_content
+    reference_sql: "SELECT length(html) AS html_bytes FROM cloudflare_services.browser.content('https://example.com')"
+  - name: browser_markdown
+    reference_sql: "SELECT length(markdown) AS characters FROM cloudflare_services.browser.markdown('https://example.com')"
+  - name: browser_links
+    reference_sql: "SELECT url FROM cloudflare_services.browser.links('https://example.com') ORDER BY url"
+  - name: browser_scrape
+    reference_sql: "SELECT text, attributes FROM cloudflare_services.browser.scrape('https://example.com', 'a') ORDER BY element_index"
+  - name: browser_extract_json
+    reference_sql: "SELECT data::JSON ->> 'title' AS title FROM cloudflare_services.browser.extract_json('https://example.com', 'Extract the title')"
+  - name: browser_screenshot
+    reference_sql: "SELECT octet_length(data) AS bytes FROM cloudflare_services.browser.screenshot('https://example.com')"
+  - name: browser_pdf
+    reference_sql: "SELECT octet_length(data) AS bytes FROM cloudflare_services.browser.pdf('https://example.com')"
+  - name: browser_snapshot
+    reference_sql: "SELECT length(html) AS html_size, octet_length(screenshot) AS screenshot_bytes FROM cloudflare_services.browser.snapshot('https://example.com')"
+  - name: browser_crawl_start
+    reference_sql: "SELECT job_id FROM cloudflare_services.browser.crawl_start('https://example.com', options_json := '{\"limit\":10,\"formats\":[\"markdown\"]}')"
+  - name: browser_crawl_status
+    reference_sql: "SELECT status, finished, total FROM cloudflare_services.browser.crawl_status('job-id')"
+  - name: browser_crawl_pages
+    reference_sql: "SELECT status, count(*) AS pages FROM cloudflare_services.browser.crawl_pages('job-id') GROUP BY status ORDER BY status"
+  - name: browser_crawl_cancel
+    reference_sql: "SELECT job_id, operation FROM cloudflare_services.browser.crawl_cancel('job-id')"
+  - name: d1_tables
+    reference_sql: "SELECT name, kind FROM cloudflare_services.d1.tables('database-uuid') ORDER BY name"
+  - name: d1_columns
+    reference_sql: "SELECT name, declared_type FROM cloudflare_services.d1.columns('database-uuid', 'orders') ORDER BY position"
+  - name: d1_read_table
+    reference_sql: "SELECT id, total FROM cloudflare_services.d1.read_table('database-uuid', 'orders') WHERE total IS NOT NULL LIMIT 10"
+  - name: d1_query
+    reference_sql: "SELECT n FROM cloudflare_services.d1.query('database-uuid', 'SELECT count(*) AS n FROM orders WHERE status = ?', '[{\"name\":\"n\",\"type\":\"BIGINT\"}]', params_json := '[\"open\"]')"
+  - name: d1_execute_batch
+    reference_sql: "SELECT changes FROM cloudflare_services.d1.execute_batch('database-uuid', '[{\"sql\":\"INSERT INTO orders(id,status) VALUES (?,?)\",\"params\":[42,\"open\"]}]')"
+  - name: ai_run
+    reference_sql: "SELECT result::JSON ->> 'response' AS answer FROM cloudflare_services.ai.run('@cf/meta/llama-3.1-8b-instruct', '{\"prompt\":\"Explain SQL joins\"}')"
+  - name: ai_run_binary
+    reference_sql: "SELECT model, octet_length(data) AS bytes FROM cloudflare_services.ai.run_binary('@cf/deepgram/aura-1', '{\"text\":\"Hello from SQL\"}')"
+  - name: ai_complete
+    reference_sql: "SELECT content, total_tokens FROM cloudflare_services.ai.complete('@cf/meta/llama-3.1-8b-instruct', '[{\"role\":\"user\",\"content\":\"Explain SQL\"}]') ORDER BY choice_index"
+  - name: ai_embed
+    reference_sql: "SELECT dimensions, embedding FROM cloudflare_services.ai.embed('Cloudflare SQL')"
+  - name: ai_rerank
+    reference_sql: "SELECT document, score FROM cloudflare_services.ai.rerank('reset password', '[\"Open account settings\",\"Weather forecast\"]') ORDER BY score DESC"
+  - name: ai_batch_submit
+    reference_sql: "SELECT request_id, status FROM cloudflare_services.ai.batch_submit('@cf/baai/bge-m3', '[{\"text\":[\"example\"],\"external_reference\":\"doc-1\"}]')"
+  - name: ai_batch_results
+    reference_sql: "SELECT external_reference, result FROM cloudflare_services.ai.batch_results('@cf/baai/bge-m3', 'request-id') ORDER BY response_index"
+  - name: ai_search_search
+    reference_sql: "SELECT text, score, item_key FROM cloudflare_services.ai_search.search('knowledge-base', 'password reset') ORDER BY score DESC"
+  - name: ai_search_search_messages
+    reference_sql: "SELECT text, item_key FROM cloudflare_services.ai_search.search_messages('knowledge-base', '[{\"role\":\"user\",\"content\":\"reset password\"}]')"
+  - name: ai_search_search_many
+    reference_sql: "SELECT instance_id, text, score FROM cloudflare_services.ai_search.search_many('[\"docs\",\"support\"]', 'password reset') ORDER BY score DESC"
+  - name: ai_search_chat
+    reference_sql: "SELECT answer, chunks FROM cloudflare_services.ai_search.chat('knowledge-base', '[{\"role\":\"user\",\"content\":\"How do I reset my password?\"}]')"
+  - name: basin_query
+    reference_sql: "SELECT customer_id, n FROM cloudflare_services.basin.query('warehouse', 'SELECT customer_id, count(*) AS n FROM events.orders GROUP BY customer_id', '[{\"name\":\"customer_id\",\"type\":\"VARCHAR\"},{\"name\":\"n\",\"type\":\"BIGINT\"}]')"
+  - name: basin_query_schema
+    reference_sql: "SELECT name, remote_type FROM cloudflare_services.basin.query_schema('warehouse', 'SELECT customer_id, total FROM events.orders') ORDER BY position"
+  - name: basin_discover
+    reference_sql: "SELECT name FROM cloudflare_services.basin.discover('warehouse', namespace := 'events') ORDER BY name"
+  - name: basin_stream_schema
+    reference_sql: "SELECT name, type, required FROM cloudflare_services.basin.stream_schema('0123456789abcdef0123456789abcdef')"
+  - name: basin_ingest
+    reference_sql: "SELECT submitted, accepted FROM cloudflare_services.basin.ingest('0123456789abcdef0123456789abcdef', '[{\"customer_id\":\"customer-42\",\"total\":29.99}]')"
+  - name: vectorize_query
+    reference_sql: "SELECT id, score FROM cloudflare_services.vectorize.query('documents', [0.1, 0.2, 0.3], top_k := 5) ORDER BY score DESC"
+  - name: vectorize_vectors
+    reference_sql: "SELECT id, metadata FROM cloudflare_services.vectorize.vectors('documents', ['doc-1', 'doc-2']) ORDER BY id"
+  - name: vectorize_vector_ids
+    reference_sql: "SELECT count(*) AS vectors FROM cloudflare_services.vectorize.vector_ids('documents')"
+  - name: vectorize_insert
+    reference_sql: "SELECT mutation_id, submitted FROM cloudflare_services.vectorize.insert('documents', '[{\"id\":\"doc-1\",\"values\":[0.1,0.2,0.3]}]')"
+  - name: vectorize_upsert
+    reference_sql: "SELECT mutation_id, submitted FROM cloudflare_services.vectorize.upsert('documents', '[{\"id\":\"doc-1\",\"values\":[0.1,0.2,0.3]}]')"
+  - name: vectorize_delete_vectors
+    reference_sql: "SELECT mutation_id FROM cloudflare_services.vectorize.delete_vectors('documents', ['obsolete-doc'])"
+  - name: vectorize_index_info
+    reference_sql: "SELECT vector_count, processed_mutation_id FROM cloudflare_services.vectorize.index_info('documents')"
+  - name: kv_keys
+    reference_sql: "SELECT key, expiration FROM cloudflare_services.kv.keys('namespace-id', prefix := 'settings:') ORDER BY key"
+  - name: kv_bytes
+    reference_sql: "SELECT key, octet_length(value) AS bytes FROM cloudflare_services.kv.bytes('namespace-id', 'logo')"
+  - name: kv_values
+    reference_sql: "SELECT key, value FROM cloudflare_services.kv.values('namespace-id', ['site:name', 'site:theme']) WHERE found ORDER BY key"
+  - name: kv_put_values
+    reference_sql: "SELECT successful, unsuccessful_keys FROM cloudflare_services.kv.put_values('namespace-id', '[{\"key\":\"site:theme\",\"value\":\"dark\"}]')"
+  - name: kv_delete_values
+    reference_sql: "SELECT successful, unsuccessful_keys FROM cloudflare_services.kv.delete_values('namespace-id', ['obsolete-key'])"
+  - name: queues_pull
+    reference_sql: "SELECT id, body, lease_id FROM cloudflare_services.queues.pull('queue-id', batch_size := 10)"
+  - name: queues_publish
+    reference_sql: "SELECT submitted FROM cloudflare_services.queues.publish('queue-id', '[{\"body\":{\"event_id\":\"e1\"},\"content_type\":\"json\"}]')"
+  - name: queues_acknowledge
+    reference_sql: "SELECT acknowledged, warnings FROM cloudflare_services.queues.acknowledge('queue-id', ['lease-receipt'])"
+  - name: queues_extend
+    reference_sql: "SELECT extended, warnings FROM cloudflare_services.queues.extend('queue-id', ['lease-receipt'], visibility_timeout_ms := 60000)"
+  - name: k2_produce
+    reference_sql: "SELECT submitted FROM cloudflare_services.k2.produce('0123456789abcdef0123456789abcdef', '[{\"content\":\"aGVsbG8=\",\"headers\":{\"event-id\":\"e1\"}}]')"
+  - name: k2_consume
+    reference_sql: "SELECT batch_id, record_index, content FROM cloudflare_services.k2.consume('0123456789abcdef0123456789abcdef', 'subscription-id', 'sql-consumer-1') ORDER BY record_index"
+  - name: k2_ack
+    reference_sql: "SELECT batch_id, action FROM cloudflare_services.k2.ack('0123456789abcdef0123456789abcdef', 'subscription-id', 'sql-consumer-1', 'batch-receipt')"
+  - name: k2_nack
+    reference_sql: "SELECT batch_id, action FROM cloudflare_services.k2.nack('0123456789abcdef0123456789abcdef', 'subscription-id', 'sql-consumer-1', 'batch-receipt')"
+  - name: k2_extend
+    reference_sql: "SELECT batch_id, action FROM cloudflare_services.k2.extend('0123456789abcdef0123456789abcdef', 'subscription-id', 'sql-consumer-1', 'batch-receipt')"
+  - name: k2_subscriptions
+    reference_sql: "SELECT id, name FROM cloudflare_services.k2.subscriptions('0123456789abcdef0123456789abcdef') ORDER BY name"
+  - name: k2_create_subscription
+    reference_sql: "SELECT id FROM cloudflare_services.k2.create_subscription('0123456789abcdef0123456789abcdef', 'sql-archive', start_at := 'earliest')"
+  - name: agent_memory_remember
+    reference_sql: "SELECT memory_id, summary FROM cloudflare_services.agent_memory.remember('support-agent', 'customer-42', 'Prefers email support', session_id => 'session-1')"
+  - name: agent_memory_ingest
+    reference_sql: "SELECT operation, message_count FROM cloudflare_services.agent_memory.ingest('support-agent', 'customer-42', '[{\"role\":\"user\",\"content\":\"Please contact me by email\"}]')"
+  - name: agent_memory_recall
+    reference_sql: "SELECT answer, candidate_count FROM cloudflare_services.agent_memory.recall('support-agent', 'customer-42', 'How should support contact this customer?')"
+  - name: agent_memory_memories
+    reference_sql: "SELECT memory_id, summary FROM cloudflare_services.agent_memory.memories('support-agent', 'customer-42')"
+  - name: agent_memory_memory
+    reference_sql: "SELECT content FROM cloudflare_services.agent_memory.memory('support-agent', 'customer-42', 'memory-id')"
+  - name: agent_memory_summary
+    reference_sql: "SELECT summary FROM cloudflare_services.agent_memory.summary('support-agent', 'customer-42')"
+  - name: agent_memory_forget
+    reference_sql: "SELECT memory_id FROM cloudflare_services.agent_memory.forget('support-agent', 'customer-42', 'memory-id')"
+  - name: agent_memory_forget_session
+    reference_sql: "SELECT operation FROM cloudflare_services.agent_memory.forget_session('support-agent', 'customer-42', 'session-1')"
+  - name: agent_memory_forget_profile
+    reference_sql: "SELECT operation FROM cloudflare_services.agent_memory.forget_profile('support-agent', 'customer-42')"
+  - name: artifacts_repositories
+    reference_sql: "SELECT name, last_push_at FROM cloudflare_services.artifacts.repositories('default') ORDER BY name"
+  - name: artifacts_history
+    reference_sql: "SELECT author_email, count(*) AS commits FROM cloudflare_services.artifacts.history('default', 'agent-session', ref := 'main') GROUP BY author_email ORDER BY commits DESC"
+  - name: artifacts_commit
+    reference_sql: "SELECT message, parents FROM cloudflare_services.artifacts.commit('default', 'agent-session', '0123456789abcdef0123456789abcdef01234567')"
+  - name: artifacts_tree
+    reference_sql: "SELECT name, type, hash FROM cloudflare_services.artifacts.tree('default', 'agent-session', '0123456789abcdef0123456789abcdef01234567') ORDER BY name"
+  - name: artifacts_file
+    reference_sql: "SELECT path, octet_length(content) AS bytes FROM cloudflare_services.artifacts.file('default', 'agent-session', 'README.md', ref := 'main')"
+  - name: artifacts_blob
+    reference_sql: "SELECT hash, octet_length(content) AS bytes FROM cloudflare_services.artifacts.blob('default', 'agent-session', '0123456789abcdef0123456789abcdef01234567')"

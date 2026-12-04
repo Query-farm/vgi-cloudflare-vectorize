@@ -1,0 +1,8 @@
+{
+  "service": "vectorize",
+  "candidate_repository": "Query-farm/vgi-cloudflare-vectorize",
+  "bin": "vgi-cloudflare-vectorize-worker",
+  "entry": "src/entries/vectorize.ts",
+  "version": "0.1.0",
+  "published": false
+}

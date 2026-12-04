@@ -1,0 +1,12 @@
+# Optional L3 tasks need authorized resources or a configured fixture; make check uses offline SQL tests.
+tasks:
+  - name: d1_tables
+    reference_sql: "SELECT name, kind FROM cloudflare_services.d1.tables('database-uuid') ORDER BY name"
+  - name: d1_columns
+    reference_sql: "SELECT name, declared_type FROM cloudflare_services.d1.columns('database-uuid', 'orders') ORDER BY position"
+  - name: d1_read_table
+    reference_sql: "SELECT id, total FROM cloudflare_services.d1.read_table('database-uuid', 'orders') WHERE total IS NOT NULL LIMIT 10"
+  - name: d1_query
+    reference_sql: "SELECT n FROM cloudflare_services.d1.query('database-uuid', 'SELECT count(*) AS n FROM orders WHERE status = ?', '[{\"name\":\"n\",\"type\":\"BIGINT\"}]', params_json := '[\"open\"]')"
+  - name: d1_execute_batch
+    reference_sql: "SELECT changes FROM cloudflare_services.d1.execute_batch('database-uuid', '[{\"sql\":\"INSERT INTO orders(id,status) VALUES (?,?)\",\"params\":[42,\"open\"]}]')"

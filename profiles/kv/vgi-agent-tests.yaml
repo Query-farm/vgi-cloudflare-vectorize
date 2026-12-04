@@ -1,0 +1,12 @@
+# Optional L3 tasks need authorized resources or a configured fixture; make check uses offline SQL tests.
+tasks:
+  - name: kv_keys
+    reference_sql: "SELECT key, expiration FROM cloudflare_services.kv.keys('namespace-id', prefix := 'settings:') ORDER BY key"
+  - name: kv_bytes
+    reference_sql: "SELECT key, octet_length(value) AS bytes FROM cloudflare_services.kv.bytes('namespace-id', 'logo')"
+  - name: kv_values
+    reference_sql: "SELECT key, value FROM cloudflare_services.kv.values('namespace-id', ['site:name', 'site:theme']) WHERE found ORDER BY key"
+  - name: kv_put_values
+    reference_sql: "SELECT successful, unsuccessful_keys FROM cloudflare_services.kv.put_values('namespace-id', '[{\"key\":\"site:theme\",\"value\":\"dark\"}]')"
+  - name: kv_delete_values
+    reference_sql: "SELECT successful, unsuccessful_keys FROM cloudflare_services.kv.delete_values('namespace-id', ['obsolete-key'])"

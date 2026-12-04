@@ -1,0 +1,12 @@
+# Optional L3 tasks need authorized resources or a configured fixture; make check uses offline SQL tests.
+tasks:
+  - name: basin_query
+    reference_sql: "SELECT customer_id, n FROM cloudflare_services.basin.query('warehouse', 'SELECT customer_id, count(*) AS n FROM events.orders GROUP BY customer_id', '[{\"name\":\"customer_id\",\"type\":\"VARCHAR\"},{\"name\":\"n\",\"type\":\"BIGINT\"}]')"
+  - name: basin_query_schema
+    reference_sql: "SELECT name, remote_type FROM cloudflare_services.basin.query_schema('warehouse', 'SELECT customer_id, total FROM events.orders') ORDER BY position"
+  - name: basin_discover
+    reference_sql: "SELECT name FROM cloudflare_services.basin.discover('warehouse', namespace := 'events') ORDER BY name"
+  - name: basin_stream_schema
+    reference_sql: "SELECT name, type, required FROM cloudflare_services.basin.stream_schema('0123456789abcdef0123456789abcdef')"
+  - name: basin_ingest
+    reference_sql: "SELECT submitted, accepted FROM cloudflare_services.basin.ingest('0123456789abcdef0123456789abcdef', '[{\"customer_id\":\"customer-42\",\"total\":29.99}]')"

@@ -1,0 +1,26 @@
+# Optional L3 tasks need authorized resources or a configured fixture; make check uses offline SQL tests.
+tasks:
+  - name: browser_content
+    reference_sql: "SELECT length(html) AS html_bytes FROM cloudflare_services.browser.content('https://example.com')"
+  - name: browser_markdown
+    reference_sql: "SELECT length(markdown) AS characters FROM cloudflare_services.browser.markdown('https://example.com')"
+  - name: browser_links
+    reference_sql: "SELECT url FROM cloudflare_services.browser.links('https://example.com') ORDER BY url"
+  - name: browser_scrape
+    reference_sql: "SELECT text, attributes FROM cloudflare_services.browser.scrape('https://example.com', 'a') ORDER BY element_index"
+  - name: browser_extract_json
+    reference_sql: "SELECT data::JSON ->> 'title' AS title FROM cloudflare_services.browser.extract_json('https://example.com', 'Extract the title')"
+  - name: browser_screenshot
+    reference_sql: "SELECT octet_length(data) AS bytes FROM cloudflare_services.browser.screenshot('https://example.com')"
+  - name: browser_pdf
+    reference_sql: "SELECT octet_length(data) AS bytes FROM cloudflare_services.browser.pdf('https://example.com')"
+  - name: browser_snapshot
+    reference_sql: "SELECT length(html) AS html_size, octet_length(screenshot) AS screenshot_bytes FROM cloudflare_services.browser.snapshot('https://example.com')"
+  - name: browser_crawl_start
+    reference_sql: "SELECT job_id FROM cloudflare_services.browser.crawl_start('https://example.com', options_json := '{\"limit\":10,\"formats\":[\"markdown\"]}')"
+  - name: browser_crawl_status
+    reference_sql: "SELECT status, finished, total FROM cloudflare_services.browser.crawl_status('job-id')"
+  - name: browser_crawl_pages
+    reference_sql: "SELECT status, count(*) AS pages FROM cloudflare_services.browser.crawl_pages('job-id') GROUP BY status ORDER BY status"
+  - name: browser_crawl_cancel
+    reference_sql: "SELECT job_id, operation FROM cloudflare_services.browser.crawl_cancel('job-id')"

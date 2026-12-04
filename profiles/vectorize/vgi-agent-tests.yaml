@@ -1,0 +1,16 @@
+# Optional L3 tasks need authorized resources or a configured fixture; make check uses offline SQL tests.
+tasks:
+  - name: vectorize_query
+    reference_sql: "SELECT id, score FROM cloudflare_services.vectorize.query('documents', [0.1, 0.2, 0.3], top_k := 5) ORDER BY score DESC"
+  - name: vectorize_vectors
+    reference_sql: "SELECT id, metadata FROM cloudflare_services.vectorize.vectors('documents', ['doc-1', 'doc-2']) ORDER BY id"
+  - name: vectorize_vector_ids
+    reference_sql: "SELECT count(*) AS vectors FROM cloudflare_services.vectorize.vector_ids('documents')"
+  - name: vectorize_insert
+    reference_sql: "SELECT mutation_id, submitted FROM cloudflare_services.vectorize.insert('documents', '[{\"id\":\"doc-1\",\"values\":[0.1,0.2,0.3]}]')"
+  - name: vectorize_upsert
+    reference_sql: "SELECT mutation_id, submitted FROM cloudflare_services.vectorize.upsert('documents', '[{\"id\":\"doc-1\",\"values\":[0.1,0.2,0.3]}]')"
+  - name: vectorize_delete_vectors
+    reference_sql: "SELECT mutation_id FROM cloudflare_services.vectorize.delete_vectors('documents', ['obsolete-doc'])"
+  - name: vectorize_index_info
+    reference_sql: "SELECT vector_count, processed_mutation_id FROM cloudflare_services.vectorize.index_info('documents')"

@@ -1,0 +1,292 @@
+# name: test/sql/storage.test
+# description: Stateful offline data-plane contracts for Vectorize, KV, Queues, K2 and Artifacts
+# group: [cloudflare_services]
+
+require vgi
+
+require-env CLOUDFLARE_SERVICES_WORKER
+
+statement ok
+ATTACH 'cloudflare_services' (TYPE vgi, LOCATION '{CLOUDFLARE_SERVICES_WORKER}');
+
+statement ok
+CREATE SECRET storage_test (TYPE cloudflare_services, API_TOKEN 'test-token', ACCOUNT_ID 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa');
+
+# Cursor state must survive independent process calls and projected schemas.
+query I
+SELECT count(*) FROM cloudflare_services.vectorize.vector_ids('documents', page_size := 2);
+----
+3
+
+query TTT
+SELECT id, typeof(values), metadata FROM cloudflare_services.vectorize.query('documents', [1.0, 0.0, 0.0], top_k := 1, return_values := true);
+----
+v1	FLOAT[]	{"category":"guide"}
+
+query TT
+SELECT id, namespace FROM cloudflare_services.vectorize.vectors('documents', ['missing', 'v2']) WHERE score IS NULL;
+----
+v2	NULL
+
+query TI
+SELECT mutation_id, submitted FROM cloudflare_services.vectorize.upsert('documents', '[{"id":"v4","values":[0.5,0.5,0],"metadata":{"category":"written"}}]');
+----
+mutation-write	1
+
+query T
+SELECT metadata FROM cloudflare_services.vectorize.vectors('documents', ['v4']);
+----
+{"category":"written"}
+
+query TI
+SELECT mutation_id, submitted FROM cloudflare_services.vectorize.delete_vectors('documents', ['v4']);
+----
+mutation-delete	1
+
+query I
+SELECT count(*) FROM cloudflare_services.vectorize.vectors('documents', ['v4']);
+----
+0
+
+statement error
+SELECT id FROM cloudflare_services.vectorize.query('documents', [1.0,0.0,0.0], top_k := 51);
+----
+<REGEX>:.*
+
+statement error
+SELECT id FROM cloudflare_services.vectorize.query('documents', NULL);
+----
+<REGEX>:.*
+
+query I
+SELECT count(*) FROM cloudflare_services.kv.keys('test', prefix := 'page:', page_size := 2);
+----
+3
+
+# Expired keys can produce an empty page with a live continuation cursor.
+query I
+SELECT count(*) FROM cloudflare_services.kv.keys('test', prefix := 'gap:');
+----
+1
+
+statement error
+SELECT count(*) FROM cloudflare_services.kv.keys('test', prefix := 'loop:');
+----
+repeated pagination cursor
+
+query TI
+SELECT key, expiration IS NULL FROM cloudflare_services.kv.keys('test', prefix := 'page:', page_size := 2) WHERE metadata IS NOT NULL;
+----
+page:1	1
+
+query TII
+SELECT key, found, length(value) FROM cloudflare_services.kv.values('test', ['empty', 'missing']) ORDER BY key;
+----
+empty	1	0
+missing	0	NULL
+
+query IT
+SELECT found, value FROM cloudflare_services.kv.values('test', ['json-null'], value_type := 'json');
+----
+1	null
+
+# 203 keys require three bulk reads; input order and duplicates are retained.
+query II
+SELECT count(*), count(value) FROM cloudflare_services.kv.values('test', list_transform(range(203), lambda x: 'page:1'));
+----
+203	203
+
+query I
+SELECT count(*) FROM cloudflare_services.kv.values('test', []::VARCHAR[]);
+----
+0
+
+query TT
+SELECT hex(value), typeof(value) FROM cloudflare_services.kv.bytes('test', 'binary');
+----
+00FF41	BLOB
+
+query T
+SELECT decode(value) FROM cloudflare_services.kv.bytes('test', 'json-envelope');
+----
+{"success":false,"result":"user data"}
+
+query T
+SELECT decode(value) FROM cloudflare_services.kv.bytes('test', 'odd/key?name');
+----
+encoded
+
+query IIT
+SELECT submitted, successful, unsuccessful_keys[1] FROM cloudflare_services.kv.put_values('test', '[{"key":"new","value":"written"},{"key":"fail-key","value":"fail"}]');
+----
+2	1	fail-key
+
+query T
+SELECT value FROM cloudflare_services.kv.values('test', ['new']);
+----
+written
+
+query I
+SELECT successful FROM cloudflare_services.kv.delete_values('test', ['new']);
+----
+1
+
+query I
+SELECT found FROM cloudflare_services.kv.values('test', ['new']);
+----
+0
+
+statement error
+SELECT value FROM cloudflare_services.kv.bytes('test', 'missing');
+----
+404
+
+# Materialize the entire leased batch before processing. Reads never auto-ack.
+statement ok
+CREATE TEMP TABLE queue_batch AS SELECT * FROM cloudflare_services.queues.pull('test', batch_size := 2);
+
+query TIT
+SELECT body, attempts, lease_id FROM queue_batch ORDER BY id;
+----
+first	1	lease-1
+second	1	lease-2
+
+query I
+SELECT count(*) FROM cloudflare_services.queues.pull('test');
+----
+0
+
+query I
+SELECT extended FROM cloudflare_services.queues.extend('test', ['lease-1']);
+----
+1
+
+query II
+SELECT acknowledged, retried FROM cloudflare_services.queues.acknowledge('test', ['lease-1'], retry_lease_ids := ['lease-2']);
+----
+1	1
+
+query T
+SELECT body FROM cloudflare_services.queues.pull('test');
+----
+second
+
+query I
+SELECT submitted FROM cloudflare_services.queues.publish('test', '[{"body":"third","content_type":"text"}]');
+----
+1
+
+query T
+SELECT body FROM cloudflare_services.queues.pull('test');
+----
+third
+
+statement error
+SELECT acknowledged FROM cloudflare_services.queues.acknowledge('test', ['lease-2'], retry_lease_ids := ['lease-2']);
+----
+<REGEX>:.*
+
+statement error
+SELECT submitted FROM cloudflare_services.queues.publish('fail', '[{"body":"ambiguous","content_type":"text"}]');
+----
+503
+
+# Exactly one successful publish, one ambiguous failure and one explicit ack request.
+query II
+SELECT (decode(value)::JSON->>'publishCalls')::BIGINT, (decode(value)::JSON->>'ackCalls')::BIGINT FROM cloudflare_services.kv.bytes('test', '__fixture_counters');
+----
+2	1
+
+query I
+SELECT submitted FROM cloudflare_services.k2.produce('bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb', '[{"content":"AP9B","headers":{"event-id":"e1"}}]');
+----
+1
+
+query I
+SELECT (decode(value)::JSON->>'producedK2')::BIGINT FROM cloudflare_services.kv.bytes('test', '__fixture_counters');
+----
+1
+
+query TT
+SELECT name, start_at FROM cloudflare_services.k2.subscriptions('bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb');
+----
+archive	earliest
+
+query T
+SELECT id FROM cloudflare_services.k2.create_subscription('bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb', 'new-consumer');
+----
+sub-new
+
+statement ok
+CREATE TEMP TABLE k2_batch AS SELECT * FROM cloudflare_services.k2.consume('bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb', 'sub', 'worker');
+
+query TTI
+SELECT batch_id, hex(content), record_index FROM k2_batch ORDER BY record_index;
+----
+batch-worker	00FF41	0
+batch-worker	68656C6C6F	1
+
+# Stable worker identity repeats its outstanding batch until explicit ack.
+query I
+SELECT count(*) FROM cloudflare_services.k2.consume('bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb', 'sub', 'worker');
+----
+2
+
+query I
+SELECT leased_until_ms FROM cloudflare_services.k2.extend('bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb', 'sub', 'worker', 'batch-worker');
+----
+1800000600000
+
+query TT
+SELECT action, leased_until_ms FROM cloudflare_services.k2.ack('bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb', 'sub', 'worker', 'batch-worker');
+----
+ack	NULL
+
+query I
+SELECT count(*) FROM cloudflare_services.k2.consume('bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb', 'sub', 'worker');
+----
+0
+
+statement error
+SELECT leased_until_ms FROM cloudflare_services.k2.extend('bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb', 'sub', 'worker', 'batch-worker');
+----
+409
+
+query TI
+SELECT name, read_only FROM cloudflare_services.artifacts.repositories('default');
+----
+session	0
+
+query IT
+SELECT count(*), min(author_name) FROM cloudflare_services.artifacts.history('default', 'session', ref := 'main', page_size := 2);
+----
+3	Ada
+
+query TIT
+SELECT message, authored_at, parents[1] FROM cloudflare_services.artifacts.commit('default', 'session', '1111111111111111111111111111111111111111');
+----
+commit 1	1700000000	2222222222222222222222222222222222222222
+
+query TTT
+SELECT name, mode, type FROM cloudflare_services.artifacts.tree('default', 'session', 'ffffffffffffffffffffffffffffffffffffffff') ORDER BY name;
+----
+README.md	100644	blob
+run.sh	100755	exec
+
+query TT
+SELECT hex(content), typeof(content) FROM cloudflare_services.artifacts.file('default', 'session', 'odd/path?.bin', ref := 'feature/a');
+----
+00FF41	BLOB
+
+query T
+SELECT decode(content) FROM cloudflare_services.artifacts.file('default', 'session', 'payload.json');
+----
+{"success":false,"value":"artifact"}
+
+query T
+SELECT hex(content) FROM cloudflare_services.artifacts.blob('default', 'session', 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa');
+----
+00FF41
+
+statement ok
+DROP SECRET storage_test;

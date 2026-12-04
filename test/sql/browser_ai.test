@@ -1,0 +1,258 @@
+# Contract-shaped browser and AI API fixtures, executed through real VGI/DuckDB.
+require vgi
+require-env CLOUDFLARE_SERVICES_WORKER
+
+statement ok
+ATTACH 'cloudflare_services' (TYPE vgi, LOCATION '{CLOUDFLARE_SERVICES_WORKER}');
+
+statement ok
+CREATE SECRET cf_browser_ai (TYPE cloudflare_services, api_token 'test-token', account_id 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa');
+
+query T
+SELECT html FROM cloudflare_services.browser.content('https://example.com');
+----
+<main>https://example.com</main>
+
+query I
+SELECT length(html) FROM cloudflare_services.browser.content('https://empty.example');
+----
+0
+
+query T
+SELECT markdown FROM cloudflare_services.browser.markdown('<h1>Hello</h1>', source_type := 'html');
+----
+# <h1>Hello</h1>
+
+query TI rowsort
+SELECT source, count(*) FROM (VALUES ('https://a.example'), ('https://b.example'), (NULL)) t(source), LATERAL cloudflare_services.browser.links(source) l GROUP BY source;
+----
+https://a.example	2
+https://b.example	2
+
+query I
+SELECT count(*) FROM cloudflare_services.browser.links('https://empty.example');
+----
+0
+
+query I
+SELECT count(*) FROM cloudflare_services.browser.content(NULL::VARCHAR);
+----
+0
+
+query IT
+SELECT element_index, coalesce(nullif(text, ''), 'empty') FROM cloudflare_services.browser.scrape('https://example.com', 'a') ORDER BY element_index;
+----
+0	First
+1	empty
+
+query T
+SELECT data::JSON ->> 'title' FROM cloudflare_services.browser.extract_json('https://example.com', 'title');
+----
+Example
+
+query T
+SELECT hex(data) FROM cloudflare_services.browser.screenshot('https://example.com');
+----
+89504E47
+
+query T
+SELECT hex(data) FROM cloudflare_services.browser.pdf('https://example.com');
+----
+255044462D312E37
+
+query TTI
+SELECT html, hex(screenshot), (pdf IS NULL)::INTEGER FROM cloudflare_services.browser.snapshot('https://example.com');
+----
+<h1>Example</h1>	89504E47	1
+
+query T
+SELECT job_id FROM cloudflare_services.browser.crawl_start('https://example.com', options_json := '{"limit":2,"formats":["markdown"]}');
+----
+job-1
+
+# A transient mutation failure must surface instead of replaying the paid crawl.
+statement error
+SELECT * FROM cloudflare_services.browser.crawl_start('https://fail-once.example');
+----
+HTTP 503
+
+query TII
+SELECT status, total, finished FROM cloudflare_services.browser.crawl_status('job-1');
+----
+completed	2	2
+
+# Numeric cursor zero is significant and the second page must be read over HTTP.
+query TI rowsort
+SELECT status, count(*) FROM cloudflare_services.browser.crawl_pages('job-1', page_size := 1) GROUP BY status;
+----
+completed	1
+disallowed	1
+
+query TI rowsort
+SELECT jobs.job_id, count(*) FROM (VALUES ('job-1'), ('job-2'), (NULL)) jobs(job_id), LATERAL cloudflare_services.browser.crawl_pages(jobs.job_id, page_size := 1) pages GROUP BY jobs.job_id;
+----
+job-1	2
+job-2	2
+
+statement error
+SELECT * FROM cloudflare_services.browser.crawl_pages('running');
+----
+still running
+
+query T
+SELECT operation FROM cloudflare_services.browser.crawl_cancel('job-1');
+----
+cancel_requested
+
+statement error
+SELECT * FROM cloudflare_services.browser.content('file:///private');
+----
+HTTP or HTTPS
+
+query T
+SELECT result::JSON ->> 'response' FROM cloudflare_services.ai.run('@cf/meta/model', '{"prompt":"Hello"}');
+----
+Answer: Hello
+
+query T
+SELECT hex(data) FROM cloudflare_services.ai.run_binary('@cf/deepgram/aura-1', '{"text":"Hello"}');
+----
+52494646
+
+query TI
+SELECT content, total_tokens FROM cloudflare_services.ai.complete('@cf/meta/model', '[{"role":"user","content":"Hi"}]');
+----
+SQL answer	6
+
+# The fixture reverses embedding indexes; output must still match parent inputs.
+query TIR rowsort
+SELECT coalesce(nullif(text, ''), 'empty'), dimensions, embedding[1] FROM (VALUES ('one'), ('longer'), (''), (NULL)) input(text), LATERAL cloudflare_services.ai.embed(text);
+----
+empty	2	0.000
+longer	2	6.000
+one	2	3.000
+
+query T
+SELECT typeof(embedding) FROM cloudflare_services.ai.embed('hello');
+----
+DOUBLE[]
+
+query ITR
+SELECT document_index, document, score FROM cloudflare_services.ai.rerank('query', '["first","second"]') ORDER BY rank;
+----
+1	second	0.800
+0	first	0.200
+
+query TT
+SELECT request_id, status FROM cloudflare_services.ai.batch_submit('@cf/baai/bge-m3', '[{"text":["one"],"external_reference":"doc-1"}]');
+----
+batch-1	queued
+
+query TIT rowsort
+SELECT external_reference, success::INTEGER, typeof(success) FROM cloudflare_services.ai.batch_results('@cf/baai/bge-m3', 'batch-1');
+----
+doc-1	1	BOOLEAN
+doc-2	0	BOOLEAN
+
+query TI
+SELECT status, (response_index IS NULL)::INTEGER FROM cloudflare_services.ai.batch_results('@cf/baai/bge-m3', 'pending');
+----
+queued	1
+
+query TTR
+SELECT text, item_key, score FROM cloudflare_services.ai_search.search('docs', 'reset', options_json := '{"retrieval":{"max_num_results":2}}');
+----
+Open account settings	help/reset.md	0.900
+
+query I
+SELECT count(*) FROM cloudflare_services.ai_search.search('docs', 'empty');
+----
+0
+
+query T
+SELECT query_kind FROM cloudflare_services.ai_search.search_messages('docs', '[{"role":"user","content":"reset"}]');
+----
+text
+
+query T rowsort
+SELECT instance_id FROM cloudflare_services.ai_search.search_many('["docs","support"]', 'reset');
+----
+docs
+support
+
+query TI
+SELECT answer, json_array_length(chunks) FROM cloudflare_services.ai_search.chat('docs', '[{"role":"user","content":"reset"}]');
+----
+Open account settings [1]	1
+
+statement error
+SELECT * FROM cloudflare_services.ai_search.search('docs', 'reset', options_json := '{"retrieval":{"max_num_results":51}}');
+----
+between 1 and 50
+
+query TT
+SELECT memory_id, content FROM cloudflare_services.agent_memory.remember('support-agent', 'customer-42', 'Prefers email', session_id := 'session-1');
+----
+memory-1	Prefers email
+
+statement error
+SELECT * FROM cloudflare_services.agent_memory.remember('support-agent', 'customer-42', 'fail-once');
+----
+HTTP 503
+
+query TI
+SELECT operation, message_count FROM cloudflare_services.agent_memory.ingest('support-agent', 'customer-42', '[{"role":"user","content":"Email me"}]');
+----
+ingested	1
+
+query TI
+SELECT answer, candidate_count FROM cloudflare_services.agent_memory.recall('support-agent', 'customer-42', 'contact preference');
+----
+Use email	1
+
+query II
+SELECT length(answer), candidate_count FROM cloudflare_services.agent_memory.recall('support-agent', 'customer-42', 'empty');
+----
+0	0
+
+query II
+SELECT count(*), count(content) FROM cloudflare_services.agent_memory.memories('support-agent', 'customer-42', page_size := 1);
+----
+2	0
+
+query T
+SELECT content FROM cloudflare_services.agent_memory.memory('support-agent', 'customer-42', 'memory-1');
+----
+Prefers email
+
+query T
+SELECT summary FROM cloudflare_services.agent_memory.summary('support-agent', 'customer-42');
+----
+Prefers email
+
+query T
+SELECT memory_id FROM cloudflare_services.agent_memory.forget('support-agent', 'customer-42', 'memory-1');
+----
+memory-1
+
+query T
+SELECT operation FROM cloudflare_services.agent_memory.forget_session('support-agent', 'customer-42', 'session-1');
+----
+session_deleted
+
+query T
+SELECT operation FROM cloudflare_services.agent_memory.forget_profile('support-agent', 'customer-42');
+----
+profile_deletion_requested
+
+statement ok
+DROP SECRET cf_browser_ai;
+
+# NULL-only input must not instantiate an authenticated client.
+query I
+SELECT count(*) FROM cloudflare_services.browser.content(NULL::VARCHAR);
+----
+0
+
+statement ok
+DETACH cloudflare_services;

@@ -1,0 +1,10 @@
+# Optional L3 tasks need authorized resources or a configured fixture; make check uses offline SQL tests.
+tasks:
+  - name: ai_search_search
+    reference_sql: "SELECT text, score, item_key FROM cloudflare_services.ai_search.search('knowledge-base', 'password reset') ORDER BY score DESC"
+  - name: ai_search_search_messages
+    reference_sql: "SELECT text, item_key FROM cloudflare_services.ai_search.search_messages('knowledge-base', '[{\"role\":\"user\",\"content\":\"reset password\"}]')"
+  - name: ai_search_search_many
+    reference_sql: "SELECT instance_id, text, score FROM cloudflare_services.ai_search.search_many('[\"docs\",\"support\"]', 'password reset') ORDER BY score DESC"
+  - name: ai_search_chat
+    reference_sql: "SELECT answer, chunks FROM cloudflare_services.ai_search.chat('knowledge-base', '[{\"role\":\"user\",\"content\":\"How do I reset my password?\"}]')"

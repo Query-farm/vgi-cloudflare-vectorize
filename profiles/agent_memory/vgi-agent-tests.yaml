@@ -1,0 +1,20 @@
+# Optional L3 tasks need authorized resources or a configured fixture; make check uses offline SQL tests.
+tasks:
+  - name: agent_memory_remember
+    reference_sql: "SELECT memory_id, summary FROM cloudflare_services.agent_memory.remember('support-agent', 'customer-42', 'Prefers email support', session_id => 'session-1')"
+  - name: agent_memory_ingest
+    reference_sql: "SELECT operation, message_count FROM cloudflare_services.agent_memory.ingest('support-agent', 'customer-42', '[{\"role\":\"user\",\"content\":\"Please contact me by email\"}]')"
+  - name: agent_memory_recall
+    reference_sql: "SELECT answer, candidate_count FROM cloudflare_services.agent_memory.recall('support-agent', 'customer-42', 'How should support contact this customer?')"
+  - name: agent_memory_memories
+    reference_sql: "SELECT memory_id, summary FROM cloudflare_services.agent_memory.memories('support-agent', 'customer-42')"
+  - name: agent_memory_memory
+    reference_sql: "SELECT content FROM cloudflare_services.agent_memory.memory('support-agent', 'customer-42', 'memory-id')"
+  - name: agent_memory_summary
+    reference_sql: "SELECT summary FROM cloudflare_services.agent_memory.summary('support-agent', 'customer-42')"
+  - name: agent_memory_forget
+    reference_sql: "SELECT memory_id FROM cloudflare_services.agent_memory.forget('support-agent', 'customer-42', 'memory-id')"
+  - name: agent_memory_forget_session
+    reference_sql: "SELECT operation FROM cloudflare_services.agent_memory.forget_session('support-agent', 'customer-42', 'session-1')"
+  - name: agent_memory_forget_profile
+    reference_sql: "SELECT operation FROM cloudflare_services.agent_memory.forget_profile('support-agent', 'customer-42')"

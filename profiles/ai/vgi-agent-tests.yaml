@@ -1,0 +1,16 @@
+# Optional L3 tasks need authorized resources or a configured fixture; make check uses offline SQL tests.
+tasks:
+  - name: ai_run
+    reference_sql: "SELECT result::JSON ->> 'response' AS answer FROM cloudflare_services.ai.run('@cf/meta/llama-3.1-8b-instruct', '{\"prompt\":\"Explain SQL joins\"}')"
+  - name: ai_run_binary
+    reference_sql: "SELECT model, octet_length(data) AS bytes FROM cloudflare_services.ai.run_binary('@cf/deepgram/aura-1', '{\"text\":\"Hello from SQL\"}')"
+  - name: ai_complete
+    reference_sql: "SELECT content, total_tokens FROM cloudflare_services.ai.complete('@cf/meta/llama-3.1-8b-instruct', '[{\"role\":\"user\",\"content\":\"Explain SQL\"}]') ORDER BY choice_index"
+  - name: ai_embed
+    reference_sql: "SELECT dimensions, embedding FROM cloudflare_services.ai.embed('Cloudflare SQL')"
+  - name: ai_rerank
+    reference_sql: "SELECT document, score FROM cloudflare_services.ai.rerank('reset password', '[\"Open account settings\",\"Weather forecast\"]') ORDER BY score DESC"
+  - name: ai_batch_submit
+    reference_sql: "SELECT request_id, status FROM cloudflare_services.ai.batch_submit('@cf/baai/bge-m3', '[{\"text\":[\"example\"],\"external_reference\":\"doc-1\"}]')"
+  - name: ai_batch_results
+    reference_sql: "SELECT external_reference, result FROM cloudflare_services.ai.batch_results('@cf/baai/bge-m3', 'request-id') ORDER BY response_index"

@@ -1,0 +1,16 @@
+# Optional L3 tasks need authorized resources or a configured fixture; make check uses offline SQL tests.
+tasks:
+  - name: k2_produce
+    reference_sql: "SELECT submitted FROM cloudflare_services.k2.produce('0123456789abcdef0123456789abcdef', '[{\"content\":\"aGVsbG8=\",\"headers\":{\"event-id\":\"e1\"}}]')"
+  - name: k2_consume
+    reference_sql: "SELECT batch_id, record_index, content FROM cloudflare_services.k2.consume('0123456789abcdef0123456789abcdef', 'subscription-id', 'sql-consumer-1') ORDER BY record_index"
+  - name: k2_ack
+    reference_sql: "SELECT batch_id, action FROM cloudflare_services.k2.ack('0123456789abcdef0123456789abcdef', 'subscription-id', 'sql-consumer-1', 'batch-receipt')"
+  - name: k2_nack
+    reference_sql: "SELECT batch_id, action FROM cloudflare_services.k2.nack('0123456789abcdef0123456789abcdef', 'subscription-id', 'sql-consumer-1', 'batch-receipt')"
+  - name: k2_extend
+    reference_sql: "SELECT batch_id, action FROM cloudflare_services.k2.extend('0123456789abcdef0123456789abcdef', 'subscription-id', 'sql-consumer-1', 'batch-receipt')"
+  - name: k2_subscriptions
+    reference_sql: "SELECT id, name FROM cloudflare_services.k2.subscriptions('0123456789abcdef0123456789abcdef') ORDER BY name"
+  - name: k2_create_subscription
+    reference_sql: "SELECT id FROM cloudflare_services.k2.create_subscription('0123456789abcdef0123456789abcdef', 'sql-archive', start_at := 'earliest')"
