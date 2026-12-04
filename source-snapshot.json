@@ -1,5 +1,5 @@
 {
-  "canonical_commit": "817bb6203eb24d99f6afa781a934d0bd4903e4a8",
+  "canonical_commit": "abaec50282eb2023d7322a3f46386e9ff268906d",
   "canonical_dirty": false,
   "files_sha256": {
     ".dockerignore": "c0bb725b7b993aaa3fb1474826618b09b9f0a72e10f62d0c15098756067efda8",
@@ -11,7 +11,7 @@
     ".gitignore": "9e93c85edfea4ca75bb518dee87ca41861b7544ac3e056ad493d3d5c8c536b4c",
     ".vgi-starter.json": "87b592063ef198d1fa2bee9881369724d08a276675bb9aa0bb0ea613f1bc245d",
     "AGENTS.md": "a193a33c156f39f279ce226085baef4984ea7cc7c028d0d1d185c8ea8839f0f2",
-    "CHANGELOG.md": "070669690f69a9a6c93d8ab332870674a34cd6657e62e3f8ab4caa829c0ff009",
+    "CHANGELOG.md": "62367207089094d31decdfec05740ac4997df83df72f71581038d109b5e552c3",
     "CLAUDE.md": "336cc4fbf19beaada7ccf9986414fa91851a8d7a07dfb3ccbe800a69eed0ab49",
     "Dockerfile": "ff9d7f282e082ca5f59eed853979c23f7677e3d8472a7ffe536cfdba232414c9",
     "LICENSE": "1bdeba85bdf7d74e4d0d0b3dc03b00d95e925430d7b4a6e8756d2a7e047656cb",
