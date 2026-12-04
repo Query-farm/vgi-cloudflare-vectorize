@@ -25,7 +25,7 @@ while IFS= read -r project; do
       if (Object.keys(pkg.bin).join() !== profile.bin) throw new Error("Package exports more than its fixed service");
       const entry = await Bun.file("docker-entrypoint.sh").text();
       if (!entry.includes(`/app/bin/${profile.bin}`) || entry.includes("/app/bin/vgi-cloudflare-services-worker")) throw new Error("Docker does not select the fixed service");
-      const slug = profile.candidate_repository.split("/")[1];
+      const slug = profile.repository.split("/")[1];
       if (!(await Bun.file(".github/workflows/docker-publish.yml").text()).includes(`image_name: ${slug}\n`)) throw new Error("Image name does not follow the repository convention");
       if (!(await Bun.file(".github/workflows/ci.yml").text()).includes(`ci/check-container.sh worker:ci ${profile.service}\n`)) throw new Error("Container CI does not select its service");
     '

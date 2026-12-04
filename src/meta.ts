@@ -2,8 +2,8 @@
 export { column, objectTags } from "./example_meta.ts";
 export const CATALOG_NAME = "cloudflare_services";
 export const VERSION = "0.1.0";
-// Source is local until this repository is published.
-export const SOURCE_URL = "https://github.com/Query-farm";
+// Repository identity for this fixed-service release.
+export const SOURCE_URL = "https://github.com/Query-farm/vgi-cloudflare-vectorize";
 export const CATALOG_COMMENT =
   "Cloudflare application services in SQL: browser automation, AI inference and retrieval, databases, event streams, object metadata and versioned files.";
 export const CATALOG_DOC_LLM =
@@ -23,6 +23,6 @@ export const CATALOG_TAGS: Record<string, string> = {
   "vgi.author": "Query.Farm",
   "vgi.copyright": "Copyright 2026 Query.Farm LLC",
   "vgi.keywords": JSON.stringify(["cloudflare", "duckdb", "sql", "ai", "database", "events"]),
-  "vgi.support_contact": "https://github.com/Query-farm",
-  "vgi.support_policy_url": "https://query.farm",
+  "vgi.support_contact": "https://github.com/Query-farm/vgi-cloudflare-vectorize/issues",
+  "vgi.support_policy_url": "https://github.com/Query-farm/vgi-cloudflare-vectorize#support",
 };

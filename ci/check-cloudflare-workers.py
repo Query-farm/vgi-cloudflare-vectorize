@@ -21,6 +21,7 @@ import re
 import secrets
 import subprocess
 import sys
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -97,6 +98,7 @@ def main():
     }
     configs = []
     secret_files = []
+    tails = []
 
     def run(command, name, timeout=180, env=None):
         result = subprocess.run(
@@ -139,6 +141,30 @@ def main():
     )
     os.chmod(secret_path, 0o600)
     secret_files.append(secret_path)
+
+    def start_tail(name, config_path, service):
+        proc = subprocess.Popen(
+            [WRANGLER, "tail", name, "-c", str(config_path), "--format", "json"],
+            cwd=ROOT,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+        )
+
+        def consume():
+            with (out / f"{service}-runtime.log").open("w") as log:
+                for line in proc.stdout:
+                    log.write(
+                        sanitized(line)
+                        .replace(fixture_key, "<redacted-fixture-token>")
+                        .replace(signing_key, "<redacted-signing-key>")
+                    )
+                    log.flush()
+
+        thread = threading.Thread(target=consume, daemon=True)
+        thread.start()
+        tails.append((proc, thread))
+        time.sleep(2)
 
     def mint(audience, **changes):
         now = int(time.time())
@@ -352,6 +378,7 @@ def main():
             }
             report["services"].append(record)
             save()
+            start_tail(name, config_path, service)
             good = mint(audience)
             # Require consecutive HTTP responses from the new route after propagation.
             ready = 0
@@ -516,6 +543,14 @@ def main():
         report["error"] = sanitized(str(exc) or type(exc).__name__)
         raise
     finally:
+        for proc, thread in tails:
+            proc.terminate()
+            try:
+                proc.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait()
+            thread.join(timeout=10)
         for name, config_path in reversed(configs):
             try:
                 if name == report.get("fixture", {}).get("worker"):

@@ -102,11 +102,10 @@ try {
     }
     const profile = {
       service,
-      candidate_repository: `Query-farm/${slug}`,
+      repository: `Query-farm/${slug}`,
       bin,
       entry,
       version: packageJson.version,
-      published: false,
     };
     await write(directory, "release-profile.json", `${JSON.stringify(profile, null, 2)}\n`);
     await write(directory, "source-snapshot.json", `${JSON.stringify(source, null, 2)}\n`);
@@ -139,7 +138,34 @@ try {
         ],
       ],
       [".github/workflows/docker-publish.yml", [["image_name: vgi-cloudflare-services-worker", `image_name: ${slug}`]]],
-      ["Dockerfile", [['image.title="vgi-cloudflare-services-worker"', `image.title="${bin}"`]]],
+      [
+        "Dockerfile",
+        [
+          ['image.title="vgi-cloudflare-services-worker"', `image.title="${bin}"`],
+          ['image.source="https://github.com/Query-farm"', `image.source="https://github.com/Query-farm/${slug}"`],
+        ],
+      ],
+      [
+        "src/meta.ts",
+        [
+          [
+            'export const SOURCE_URL = "https://github.com/Query-farm";',
+            `export const SOURCE_URL = "https://github.com/Query-farm/${slug}";`,
+          ],
+          [
+            "// Source is local until this repository is published.",
+            "// Repository identity for this fixed-service release.",
+          ],
+          [
+            '"vgi.support_contact": "https://github.com/Query-farm",',
+            `"vgi.support_contact": "https://github.com/Query-farm/${slug}/issues",`,
+          ],
+          [
+            '"vgi.support_policy_url": "https://query.farm",',
+            `"vgi.support_policy_url": "https://github.com/Query-farm/${slug}#support",`,
+          ],
+        ],
+      ],
     ] as const) {
       let text = await readFile(join(root, path), "utf8");
       for (const [from, to] of replacements) text = replaceOnce(text, from, to);
@@ -212,7 +238,7 @@ bun scripts/check-service-project.ts ${service} "$STAGE/bin/${bin}"
     await write(
       directory,
       "README.md",
-      `# ${title}\n\n${createCatalog(service).comment}\n\nThis repository candidate builds one fixed service, \`${service}\`, from the shared Cloudflare connector source. Its production command is \`${bin}\`; the standalone release and Docker image expose only this service. The SQL catalog remains \`cloudflare_services\`, and the schema is \`${service}\`. No repository, release, image or Orchard listing has been published by this export.\n\n\`bun install --frozen-lockfile\` installs the build dependencies. Run \`bin/${bin}\` for stdio, or append \`--http --host 127.0.0.1 --port 8000\` for HTTP.\n\n\`\`\`sql\nATTACH 'cloudflare_services' (TYPE vgi, LOCATION '/absolute/path/bin/${bin}');\nCREATE SECRET cloudflare_data (TYPE cloudflare_services, api_token 'your-token', account_id 'your-account-id');\n\`\`\`\n\nRead the [service documentation](docs/) for functions, permissions, limits and explicit mutation semantics. [Platform and hosted authentication documentation](docs/canonical-platform.md) describes Orchard Pass configuration and credential isolation. This candidate's Docker entrypoint always selects \`${service}\`; it accepts the same HTTP/stdio transport options and refuses \`--service\`.\n\nRun \`make check\` for shared regression coverage, \`bun scripts/check-service-project.ts\` for the selected compiled entry over all three transports, and \`make package-check\` for its extracted standalone archive. Release workflows compile \`${entry}\` and publish only \`${bin}\`. Local archives exclude mocks and credentials.\n\n\`source-snapshot.json\` records the canonical source commit, dirty state and source file hashes. \`release-profile.json\` records this repository candidate's fixed entrypoint. Development fixes belong in the canonical source before regenerating all affected candidates; these are synchronized release snapshots, not independent implementations. See [distribution maintenance](docs/distribution.md).\n`,
+      `# ${title}\n\n${createCatalog(service).comment}\n\nThis repository builds one fixed service, \`${service}\`, from the shared Cloudflare connector source. Its production command is \`${bin}\`; the standalone release and Docker image expose only this service. The SQL catalog remains \`cloudflare_services\`, and the schema is \`${service}\`.\n\n\`bun install --frozen-lockfile\` installs the build dependencies. Run \`bin/${bin}\` for stdio, or append \`--http --host 127.0.0.1 --port 8000\` for HTTP.\n\n\`\`\`sql\nATTACH 'cloudflare_services' (TYPE vgi, LOCATION 'github-auto://Query-farm/${slug}@v${packageJson.version}');\nCREATE SECRET cloudflare_data (TYPE cloudflare_services, api_token 'your-token', account_id 'your-account-id');\n\`\`\`\n\nRead the [service documentation](docs/) for functions, permissions, limits and explicit mutation semantics. [Platform and hosted authentication documentation](docs/canonical-platform.md) describes Orchard Pass configuration and credential isolation. The Docker entrypoint always selects \`${service}\`; it accepts the same HTTP/stdio transport options and refuses \`--service\`.\n\nRun \`make check\` for shared regression coverage, \`bun scripts/check-service-project.ts\` for the selected compiled entry over all three transports, and \`make package-check\` for its extracted standalone archive. Release workflows compile \`${entry}\` and publish only \`${bin}\`. Local archives exclude mocks and credentials.\n\n\`source-snapshot.json\` records the canonical source commit, dirty state and source file hashes. \`release-profile.json\` records this repository candidate's fixed entrypoint. Development fixes belong in the canonical source before regenerating all affected candidates; these are synchronized release snapshots, not independent implementations. See [distribution maintenance](docs/distribution.md).\n\n## Support\n\nReport issues at https://github.com/Query-farm/${slug}/issues. Include the version, function and sanitized error; never include credentials or private data.\n`,
     );
     const hashes: Record<string, string> = {};
     const walk = async (path: string) => {
