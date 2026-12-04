@@ -41,6 +41,7 @@ def child_probe():
 
     cfg = json.loads(os.environ["WORKERS_PROBE"])
     con = haybarn.connect()
+    con.execute("INSTALL vgi FROM community")
     con.execute("LOAD vgi")
     con.execute(
         f"ATTACH 'cloudflare_services' (TYPE vgi, LOCATION '{cfg['url']}', bearer_token '{cfg['pass']}')"

@@ -1,5 +1,5 @@
 {
-  "canonical_commit": "94d745fe5268eb4985a40af846e8d5a022b18374",
+  "canonical_commit": "817bb6203eb24d99f6afa781a934d0bd4903e4a8",
   "canonical_dirty": false,
   "files_sha256": {
     ".dockerignore": "c0bb725b7b993aaa3fb1474826618b09b9f0a72e10f62d0c15098756067efda8",
@@ -35,9 +35,9 @@
     "biome.json": "fa31470f9fd5a0abd8e7839a9de01ed37a3db60f5d5bd6150e935ab7e185e1bb",
     "bun.lock": "3d7db8d8f3471404db30ea5f518fdc878c2e74eab9ae6bb994bc295fb39a352d",
     "ci/Dockerfile.hosted": "9412554929610386df47d2539f58f00f8a72a9ca90362727b0f862bb8178ee59",
-    "ci/check-cloudflare-workers.py": "16c8dc1ca8d3f7b41768caab2b04366fd24aaeab73a104b25de9b29ed9b5f22b",
+    "ci/check-cloudflare-workers.py": "dc87faaa0d7dc69e21038235b3620547635d5b16ad5f0de8c045d8ba7b88e054",
     "ci/check-container.sh": "a020ee5b5109a56be245827efdac20766d4bbbae39e5da3944f2039af77d884f",
-    "ci/check-hosted.py": "831faeb03de5d31b7e5fd57b7eb735fcacac97d88d624a23e2b633250971d8b1",
+    "ci/check-hosted.py": "20ae9bcf9585f7468918774de4d5f1fd77e00a5689fd6b4415c27f3301df0ee6",
     "ci/check-package.sh": "49259d719682fc90dee474e0846bc3d12c3f003a99606244c942bb0895c5673c",
     "ci/check-service-exports.sh": "d411cc09af4a5eb97bde3b6202d9022de54afd3e17a9cf6899c536306e995a62",
     "ci/check-version.sh": "d413fed1719ec6d9fb56019ad8efb4cf6c1fea13d1278346565294b4af840bca",

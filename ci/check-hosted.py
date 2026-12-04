@@ -42,6 +42,11 @@ def sql_child() -> None:
 
     config = json.loads(os.environ["HOSTED_TEST_CONFIG"])
 
+    # This check also runs alone on fresh CI runners, without SQL integration's
+    # extension bootstrap. Install once before opening concurrent tenant sessions.
+    with contextlib.closing(haybarn.connect()) as bootstrap:
+        bootstrap.execute("INSTALL vgi FROM community")
+
     def connection(token: str):
         con = haybarn.connect()
         con.execute("LOAD vgi")
