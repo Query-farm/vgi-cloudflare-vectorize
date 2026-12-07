@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1 (2026-12-07)
+
+- The repository root now carries this service's own agent task grader (`profiles/vectorize/vgi-agent-tests.yaml`) and `vgi-lint.toml` attaches `bin/vgi-cloudflare-vectorize-worker`. The combined files named tasks from all eleven services, so lint and release verification against this worker's own binary failed.
+
 ## 0.1.0 (2026-12-04)
 
 Initial release of the Cloudflare service connectors.

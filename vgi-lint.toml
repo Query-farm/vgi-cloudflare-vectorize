@@ -4,7 +4,7 @@
 # contract with `vgi-lint spec`.
 
 # The worker to attach, relative to this directory. Build it first with `make build`.
-location = "bin/vgi-cloudflare-services-worker"
+location = "bin/vgi-cloudflare-vectorize-worker"
 
 # Release gate: informational findings are actionable too.
 fail_on = "info"

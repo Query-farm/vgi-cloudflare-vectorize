@@ -108,6 +108,23 @@ try {
       version: packageJson.version,
     };
     await write(directory, "release-profile.json", `${JSON.stringify(profile, null, 2)}\n`);
+    // The repository root is what vgi-lint, Orchard and release verification read, so it
+    // carries this service's own grader and attaches this service's own binary; the
+    // combined files would name tasks this worker doesn't publish.
+    await write(
+      directory,
+      "vgi-agent-tests.yaml",
+      await readFile(join(root, `profiles/${service}/vgi-agent-tests.yaml`), "utf8"),
+    );
+    await write(
+      directory,
+      "vgi-lint.toml",
+      replaceOnce(
+        await readFile(join(root, "vgi-lint.toml"), "utf8"),
+        'location = "bin/vgi-cloudflare-services-worker"',
+        `location = "bin/${bin}"`,
+      ),
+    );
     await write(directory, "source-snapshot.json", `${JSON.stringify(source, null, 2)}\n`);
     await write(
       directory,
